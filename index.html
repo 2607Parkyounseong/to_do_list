@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<<<<<<< HEAD
 <html lang="ko" data-theme="dark">
 <head>
   <meta charset="UTF-8">
@@ -72,10 +73,19 @@
       --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.2);
     }
 
+=======
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이 투두리스트</title>
+  <style>
+>>>>>>> 2a560a5c1fcde2e8a2a707c1bfd3559452b89885
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+<<<<<<< HEAD
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
 
@@ -824,11 +834,143 @@
       .filters-group {
         justify-content: space-between;
       }
+=======
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .todo-container {
+      background: #ffffff;
+      width: 100%;
+      max-width: 450px;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    }
+
+    h1 {
+      font-size: 24px;
+      color: #333333;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .input-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-box input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-box input:focus {
+      border-color: #4f46e5;
+    }
+
+    .input-box button {
+      padding: 12px 18px;
+      background-color: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .input-box button:hover {
+      background-color: #4338ca;
+    }
+
+    .todo-list {
+      list-style: none;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background-color: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      transition: all 0.2s;
+    }
+
+    .todo-item:hover {
+      background-color: #f1f5f9;
+    }
+
+    .todo-item.completed .todo-text {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .todo-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .todo-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: #4f46e5;
+    }
+
+    .todo-text {
+      font-size: 15px;
+      color: #1e293b;
+      word-break: break-all;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: background-color 0.2s;
+    }
+
+    .delete-btn:hover {
+      background-color: #fee2e2;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 14px;
+      margin-top: 20px;
+>>>>>>> 2a560a5c1fcde2e8a2a707c1bfd3559452b89885
     }
   </style>
 </head>
 <body>
 
+<<<<<<< HEAD
   <div class="app-container">
 
     <!-- Header & Dashboard -->
@@ -1496,3 +1638,91 @@
   </script>
 </body>
 </html>
+=======
+  <div class="todo-container">
+    <h1>📌 오늘의 할 일</h1>
+    
+    <div class="input-box">
+      <input type="text" id="todoInput" placeholder="할 일을 입력하세요..." onkeyup="checkEnter(event)">
+      <button onclick="addTodo()">추가</button>
+    </div>
+
+    <ul class="todo-list" id="todoList"></ul>
+    <div class="empty-msg" id="emptyMsg">등록된 할 일이 없습니다.</div>
+  </div>
+
+  <script>
+    const todoInput = document.getElementById('todoInput');
+    const todoList = document.getElementById('todoList');
+    const emptyMsg = document.getElementById('emptyMsg');
+
+    // 앱 시작 시 저장된 할 일 목록 불러오기
+    let todos = JSON.parse(localStorage.getItem('todos')) || [];
+
+    function renderTodos() {
+      todoList.innerHTML = '';
+      
+      if (todos.length === 0) {
+        emptyMsg.style.display = 'block';
+      } else {
+        emptyMsg.style.display = 'none';
+      }
+
+      todos.forEach((todo, index) => {
+        const li = document.createElement('li');
+        li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+        
+        li.innerHTML = `
+          <div class="todo-left">
+            <input type="checkbox" ${todo.completed ? 'checked' : ''} onchange="toggleTodo(${index})">
+            <span class="todo-text">${escapeHtml(todo.text)}</span>
+          </div>
+          <button class="delete-btn" onclick="deleteTodo(${index})">&times;</button>
+        `;
+
+        todoList.appendChild(li);
+      });
+
+      // 변경사항 저장
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (text === '') return;
+
+      todos.push({ text: text, completed: false });
+      todoInput.value = '';
+      renderTodos();
+    }
+
+    function checkEnter(event) {
+      if (event.key === 'Enter') {
+        addTodo();
+      }
+    }
+
+    function toggleTodo(index) {
+      todos[index].completed = !todos[index].completed;
+      renderTodos();
+    }
+
+    function deleteTodo(index) {
+      todos.splice(index, 1);
+      renderTodos();
+    }
+
+    // XSS 방지를 위한 텍스트 이스케이프 함수
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.innerText = text;
+      return div.innerHTML;
+    }
+
+    // 초기 화면 렌더링
+    renderTodos();
+  </script>
+
+</body>
+</html>
+>>>>>>> 2a560a5c1fcde2e8a2a707c1bfd3559452b89885
