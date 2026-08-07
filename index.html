@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskFlow Pro - 프리미엄 할 일 관리 메모장</title>
+  
+  <!-- Fonts & Icon CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      /* Dark Theme (Default) */
+      --bg-gradient: linear-gradient(135deg, #090d16 0%, #111827 50%, #0f172a 100%);
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: rgba(30, 41, 59, 0.65);
+      --bg-card-hover: rgba(51, 65, 85, 0.7);
+      --bg-input: rgba(15, 23, 42, 0.6);
+      
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-highlight: rgba(99, 102, 241, 0.3);
+      
+      --accent-primary: #6366f1;
+      --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      
+      --priority-high: #ef4444;
+      --priority-high-bg: rgba(239, 68, 68, 0.15);
+      --priority-medium: #f59e0b;
+      --priority-medium-bg: rgba(245, 158, 11, 0.15);
+      --priority-low: #10b981;
+      --priority-low-bg: rgba(16, 185, 129, 0.15);
+      
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 25px var(--accent-glow);
+
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+
+      --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-gradient: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #f8fafc 100%);
+      --bg-primary: #f8fafc;
+      --bg-secondary: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.85);
+      --bg-card-hover: rgba(241, 245, 249, 0.95);
+      --bg-input: #ffffff;
+      
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      
+      --border-color: rgba(0, 0, 0, 0.08);
+      --border-highlight: rgba(99, 102, 241, 0.4);
+      
+      --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+      --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+      --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+      transition: background 0.4s ease, color 0.4s ease;
+      overflow-y: scroll;
+    }
+
+    /* Layout Wrapper */
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* Glassmorphism Header Card */
+    .header-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 2rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header-card::before {
+      content: '';
+      position: absolute;
+      top: -50px;
+      right: -50px;
+      width: 180px;
+      height: 180px;
+      background: var(--accent-gradient);
+      filter: blur(80px);
+      opacity: 0.4;
+      pointer-events: none;
+      border-radius: 50%;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-gradient);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--text-main) 30%, var(--accent-primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .icon-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-normal);
+      position: relative;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-highlight);
+      transform: translateY(-2px);
+    }
+
+    /* Productivity Analytics Section */
+    .dashboard-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+
+    .stat-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: var(--transition-normal);
+    }
+
+    .stat-box:hover {
+      border-color: var(--border-highlight);
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent-primary);
+    }
+
+    .stat-info h4 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .stat-info span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-gradient);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+    }
+
+    /* Add Task Form Section */
+    .add-task-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: var(--transition-normal);
+    }
+
+    .add-task-card:focus-within {
+      border-color: var(--border-highlight);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .input-main-row {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .task-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1.25rem;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      outline: none;
+      transition: var(--transition-fast);
+    }
+
+    .task-input:focus {
+      border-color: var(--accent-primary);
+    }
+
+    .task-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .btn-submit {
+      background: var(--accent-gradient);
+      color: white;
+      border: none;
+      padding: 0 1.5rem;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: var(--transition-normal);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .btn-submit:hover {
+      opacity: 0.92;
+      transform: translateY(-2px);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+    }
+
+    .input-options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .option-select, .option-date {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .option-select:hover, .option-date:hover {
+      border-color: var(--border-highlight);
+    }
+
+    .option-date::-webkit-calendar-picker-indicator {
+      filter: invert(0.8);
+      cursor: pointer;
+    }
+
+    /* Controls Bar (Search, Filter, Sort) */
+    .controls-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 0.25rem 0;
+    }
+
+    .filters-group {
+      display: flex;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .filter-btn.active {
+      background: var(--accent-primary);
+      color: white;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .filter-btn:not(.active):hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .search-sort-group {
+      display: flex;
+      gap: 0.75rem;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 260px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 280px;
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      width: 16px;
+      height: 16px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.85rem 0.55rem 2.2rem;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      outline: none;
+      transition: var(--transition-fast);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-primary);
+    }
+
+    /* Task List Container */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-height: 200px;
+    }
+
+    /* Individual Task Card */
+    .task-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: all var(--transition-normal);
+      animation: fadeIn 0.3s ease-out forwards;
+      position: relative;
+    }
+
+    .task-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-highlight);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .task-card.completed {
+      opacity: 0.65;
+    }
+
+    .task-card.completed .task-title {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .task-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--text-dim);
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-fast);
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .task-card.completed .task-checkbox {
+      background: var(--accent-primary);
+      border-color: var(--accent-primary);
+    }
+
+    .task-card:hover .task-checkbox {
+      border-color: var(--accent-primary);
+    }
+
+    .task-main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      overflow: hidden;
+    }
+
+    .task-header-line {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .task-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+      transition: var(--transition-fast);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .badge-category {
+      background: rgba(99, 102, 241, 0.15);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+    }
+
+    .badge-priority-high {
+      background: var(--priority-high-bg);
+      color: var(--priority-high);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    .badge-priority-medium {
+      background: var(--priority-medium-bg);
+      color: var(--priority-medium);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge-priority-low {
+      background: var(--priority-low-bg);
+      color: var(--priority-low);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .task-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .task-meta-item.overdue {
+      color: var(--priority-high);
+      font-weight: 600;
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      opacity: 0.8;
+      transition: var(--transition-fast);
+    }
+
+    .task-card:hover .task-actions {
+      opacity: 1;
+    }
+
+    .action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+    }
+
+    .action-btn.star.active {
+      color: #f59e0b;
+    }
+
+    .action-btn.delete:hover {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--priority-high);
+    }
+
+    /* Subtask Section */
+    .subtasks-container {
+      width: 100%;
+      margin-top: 0.4rem;
+      padding-top: 0.4rem;
+      border-top: 1px dashed var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .subtask-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .subtask-item.completed {
+      text-decoration: line-through;
+      color: var(--text-dim);
+    }
+
+    .subtask-checkbox {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1.5px solid var(--text-dim);
+      cursor: pointer;
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 3.5rem 1.5rem;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      width: 64px;
+      height: 64px;
+      background: rgba(99, 102, 241, 0.1);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+    }
+
+    .empty-state h3 {
+      font-size: 1.15rem;
+      color: var(--text-main);
+    }
+
+    /* Batch Actions Toolbar */
+    .batch-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1.25rem;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .btn-text {
+      background: transparent;
+      border: none;
+      color: var(--accent-primary);
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: var(--transition-fast);
+    }
+
+    .btn-text:hover {
+      text-decoration: underline;
+    }
+
+    .btn-text.danger {
+      color: var(--priority-high);
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .toast {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-highlight);
+      color: var(--text-main);
+      padding: 0.85rem 1.25rem;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      animation: slideInRight 0.3s ease-out forwards;
+    }
+
+    /* Modal Styling */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 90%;
+      max-width: 500px;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      transform: translateY(20px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-backdrop.active .modal-card {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    /* Keyframe Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(50px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Responsive Queries */
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem 0.5rem;
+      }
+      .header-card {
+        padding: 1.25rem;
+      }
+      .input-main-row {
+        flex-direction: column;
+      }
+      .search-sort-group {
+        width: 100%;
+        min-width: 100%;
+      }
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .filters-group {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- Header & Dashboard -->
+    <header class="header-card">
+      <div class="header-top">
+        <div class="brand-title">
+          <div class="brand-icon">
+            <i data-lucide="check-circle-2"></i>
+          </div>
+          <div class="brand-text">
+            <h1>TaskFlow Pro</h1>
+            <p id="live-date">오늘의 할 일을 스마트하게 관리하세요</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="theme-toggle-btn" title="다크/라이트 모드 전환">
+            <i data-lucide="moon" id="theme-icon"></i>
+          </button>
+          <button class="icon-btn" id="export-btn" title="데이터 백업 (JSON)">
+            <i data-lucide="download"></i>
+          </button>
+          <button class="icon-btn" id="import-btn-trigger" title="데이터 복원">
+            <i data-lucide="upload"></i>
+          </button>
+          <input type="file" id="import-file-input" accept=".json" style="display: none;">
+        </div>
+      </div>
+
+      <!-- Dashboard Statistics -->
+      <div class="dashboard-stats">
+        <div class="stat-box">
+          <div class="stat-icon">
+            <i data-lucide="list-todo"></i>
+          </div>
+          <div class="stat-info">
+            <h4 id="stat-total">0</h4>
+            <span>전체 작업</span>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
+            <i data-lucide="check-square"></i>
+          </div>
+          <div class="stat-info">
+            <h4 id="stat-completed">0</h4>
+            <span>완료됨</span>
+          </div>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-icon" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;">
+            <i data-lucide="clock"></i>
+          </div>
+          <div class="stat-info">
+            <h4 id="stat-pending">0</h4>
+            <span>진행 중</span>
+          </div>
+        </div>
+
+        <div class="stat-box" style="flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.4rem;">
+          <div style="display: flex; justify-content: space-between; width: 100%;">
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">달성률</span>
+            <span id="stat-percentage" style="font-size: 0.85rem; font-weight: 700; color: var(--accent-primary);">0%</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Add Task Card -->
+    <section class="add-task-card">
+      <form id="add-task-form">
+        <div class="input-main-row">
+          <input 
+            type="text" 
+            id="task-title-input" 
+            class="task-input" 
+            placeholder="새로운 할 일을 입력하세요... (Enter 또는 버튼으로 추가)" 
+            required
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-submit">
+            <i data-lucide="plus"></i>
+            추가
+          </button>
+        </div>
+
+        <div class="input-options-row" style="margin-top: 0.8rem;">
+          <select id="task-category-select" class="option-select">
+            <option value="개인">👤 개인</option>
+            <option value="업무">💼 업무</option>
+            <option value="공부">📚 공부</option>
+            <option value="쇼핑">🛒 쇼핑</option>
+            <option value="건강">🏋️ 건강</option>
+          </select>
+
+          <select id="task-priority-select" class="option-select">
+            <option value="low">🟢 우선순위: 낮음</option>
+            <option value="medium" selected>🟡 우선순위: 보통</option>
+            <option value="high">🔴 우선순위: 높음</option>
+          </select>
+
+          <input type="date" id="task-duedate-input" class="option-date" title="마감 기한 설정" />
+        </div>
+      </form>
+    </section>
+
+    <!-- Controls Bar -->
+    <div class="controls-bar">
+      <div class="filters-group">
+        <button class="filter-btn active" data-filter="all">
+          <i data-lucide="layers" style="width:14px; height:14px;"></i> 전체
+        </button>
+        <button class="filter-btn" data-filter="active">
+          <i data-lucide="circle" style="width:14px; height:14px;"></i> 진행중
+        </button>
+        <button class="filter-btn" data-filter="completed">
+          <i data-lucide="check-circle-2" style="width:14px; height:14px;"></i> 완료
+        </button>
+        <button class="filter-btn" data-filter="starred">
+          <i data-lucide="star" style="width:14px; height:14px;"></i> 중요
+        </button>
+      </div>
+
+      <div class="search-sort-group">
+        <div class="search-box">
+          <i data-lucide="search"></i>
+          <input type="text" id="search-input" class="search-input" placeholder="검색..." />
+        </div>
+
+        <select id="sort-select" class="option-select">
+          <option value="createdAt-desc">최신순</option>
+          <option value="createdAt-asc">오래된순</option>
+          <option value="dueDate-asc">마감일 임박순</option>
+          <option value="priority-desc">우선순위 높은순</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    <main class="task-list" id="task-list-container">
+      <!-- Task items dynamically rendered via JS -->
+    </main>
+
+    <!-- Batch Toolbar -->
+    <div class="batch-toolbar" id="batch-toolbar">
+      <span id="batch-count-info">0개의 완료된 항목</span>
+      <div style="display: flex; gap: 1rem;">
+        <button class="btn-text" id="btn-mark-all-done">전체 완료 처리</button>
+        <button class="btn-text danger" id="btn-clear-completed">완료된 항목 삭제</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div class="modal-backdrop" id="edit-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>작업 수정</h3>
+        <button class="action-btn" id="modal-close-btn"><i data-lucide="x"></i></button>
+      </div>
+      <form id="edit-task-form" style="display: flex; flex-direction: column; gap: 1rem;">
+        <input type="hidden" id="edit-task-id">
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.4rem;">할 일 제목</label>
+          <input type="text" id="edit-task-title" class="task-input" style="width:100%;" required />
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.4rem;">카테고리</label>
+            <select id="edit-task-category" class="option-select" style="width:100%;">
+              <option value="개인">👤 개인</option>
+              <option value="업무">💼 업무</option>
+              <option value="공부">📚 공부</option>
+              <option value="쇼핑">🛒 쇼핑</option>
+              <option value="건강">🏋️ 건강</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.4rem;">우선순위</label>
+            <select id="edit-task-priority" class="option-select" style="width:100%;">
+              <option value="low">🟢 낮음</option>
+              <option value="medium">🟡 보통</option>
+              <option value="high">🔴 높음</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.4rem;">마감 기한</label>
+          <input type="date" id="edit-task-duedate" class="option-date" style="width:100%;" />
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
+          <button type="button" class="icon-btn" id="modal-cancel-btn" style="width:auto; padding:0 1rem;">취소</button>
+          <button type="submit" class="btn-submit">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Application Logic JS -->
+  <script>
+    // Audio Synthesizer for modern click/complete sounds (Web Audio API)
+    class SoundFX {
+      static playComplete() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+          osc.frequency.exponentialRampToValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+          osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.2); // G5
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.3);
+        } catch(e){}
+      }
+
+      static playAdd() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, ctx.currentTime); // A4
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1); // A5
+          gain.gain.setValueAtTime(0.1, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.15);
+        } catch(e){}
+      }
+    }
+
+    // TaskFlow Application State & Manager
+    class TaskManager {
+      constructor() {
+        this.tasks = JSON.parse(localStorage.getItem('taskflow_tasks')) || [];
+        this.currentFilter = 'all';
+        this.searchQuery = '';
+        this.sortBy = 'createdAt-desc';
+        this.theme = localStorage.getItem('taskflow_theme') || 'dark';
+
+        this.initDOM();
+        this.initEvents();
+        this.applyTheme(this.theme);
+        this.render();
+        this.updateLiveDate();
+      }
+
+      save() {
+        localStorage.setItem('taskflow_tasks', JSON.stringify(this.tasks));
+        this.render();
+      }
+
+      initDOM() {
+        this.addTaskForm = document.getElementById('add-task-form');
+        this.taskTitleInput = document.getElementById('task-title-input');
+        this.taskCategorySelect = document.getElementById('task-category-select');
+        this.taskPrioritySelect = document.getElementById('task-priority-select');
+        this.taskDueDateInput = document.getElementById('task-duedate-input');
+        this.taskListContainer = document.getElementById('task-list-container');
+        this.searchInput = document.getElementById('search-input');
+        this.sortSelect = document.getElementById('sort-select');
+
+        // Modal elements
+        this.editModal = document.getElementById('edit-modal');
+        this.editTaskForm = document.getElementById('edit-task-form');
+        this.editTaskId = document.getElementById('edit-task-id');
+        this.editTaskTitle = document.getElementById('edit-task-title');
+        this.editTaskCategory = document.getElementById('edit-task-category');
+        this.editTaskPriority = document.getElementById('edit-task-priority');
+        this.editTaskDueDate = document.getElementById('edit-task-duedate');
+
+        // Theme toggle
+        this.themeToggleBtn = document.getElementById('theme-toggle-btn');
+        this.themeIcon = document.getElementById('theme-icon');
+
+        // Batch buttons
+        this.btnClearCompleted = document.getElementById('btn-clear-completed');
+        this.btnMarkAllDone = document.getElementById('btn-mark-all-done');
+
+        // Export/Import
+        this.exportBtn = document.getElementById('export-btn');
+        this.importBtnTrigger = document.getElementById('import-btn-trigger');
+        this.importFileInput = document.getElementById('import-file-input');
+      }
+
+      initEvents() {
+        // Form submit
+        this.addTaskForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.addTask();
+        });
+
+        // Search & Filter
+        this.searchInput.addEventListener('input', (e) => {
+          this.searchQuery = e.target.value.toLowerCase().trim();
+          this.render();
+        });
+
+        this.sortSelect.addEventListener('change', (e) => {
+          this.sortBy = e.target.value;
+          this.render();
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            const targetBtn = e.currentTarget;
+            targetBtn.classList.add('active');
+            this.currentFilter = targetBtn.dataset.filter;
+            this.render();
+          });
+        });
+
+        // Theme toggle
+        this.themeToggleBtn.addEventListener('click', () => {
+          this.theme = this.theme === 'dark' ? 'light' : 'dark';
+          this.applyTheme(this.theme);
+        });
+
+        // Edit Modal Events
+        document.getElementById('modal-close-btn').addEventListener('click', () => this.closeModal());
+        document.getElementById('modal-cancel-btn').addEventListener('click', () => this.closeModal());
+        this.editTaskForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveTaskEdit();
+        });
+
+        // Batch Actions
+        this.btnClearCompleted.addEventListener('click', () => {
+          this.tasks = this.tasks.filter(t => !t.completed);
+          this.save();
+          this.showToast('완료된 작업을 모두 삭제했습니다.');
+        });
+
+        this.btnMarkAllDone.addEventListener('click', () => {
+          this.tasks.forEach(t => t.completed = true);
+          this.save();
+          this.showToast('모든 작업을 완료 처리했습니다.');
+          confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+        });
+
+        // Backup Export / Import
+        this.exportBtn.addEventListener('click', () => this.exportData());
+        this.importBtnTrigger.addEventListener('click', () => this.importFileInput.click());
+        this.importFileInput.addEventListener('change', (e) => this.importData(e));
+      }
+
+      applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('taskflow_theme', theme);
+        if (theme === 'dark') {
+          this.themeIcon.setAttribute('data-lucide', 'moon');
+        } else {
+          this.themeIcon.setAttribute('data-lucide', 'sun');
+        }
+        lucide.createIcons();
+      }
+
+      updateLiveDate() {
+        const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        const now = new Date();
+        document.getElementById('live-date').innerText = now.toLocaleDateString('ko-KR', options);
+      }
+
+      addTask() {
+        const title = this.taskTitleInput.value.trim();
+        if (!title) return;
+
+        const newTask = {
+          id: 'task_' + Date.now(),
+          title,
+          category: this.taskCategorySelect.value,
+          priority: this.taskPrioritySelect.value,
+          dueDate: this.taskDueDateInput.value,
+          completed: false,
+          starred: false,
+          createdAt: new Date().toISOString()
+        };
+
+        this.tasks.unshift(newTask);
+        this.save();
+        this.taskTitleInput.value = '';
+        SoundFX.playAdd();
+        this.showToast('새 할 일이 추가되었습니다.');
+      }
+
+      toggleTask(id) {
+        const task = this.tasks.find(t => t.id === id);
+        if (task) {
+          task.completed = !task.completed;
+          if (task.completed) {
+            SoundFX.playComplete();
+            confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+          }
+          this.save();
+        }
+      }
+
+      toggleStar(id) {
+        const task = this.tasks.find(t => t.id === id);
+        if (task) {
+          task.starred = !task.starred;
+          this.save();
+        }
+      }
+
+      deleteTask(id) {
+        const index = this.tasks.findIndex(t => t.id === id);
+        if (index > -1) {
+          const removed = this.tasks.splice(index, 1)[0];
+          this.save();
+          this.showToast('작업이 삭제되었습니다.', () => {
+            // Undo logic
+            this.tasks.splice(index, 0, removed);
+            this.save();
+          });
+        }
+      }
+
+      openEditModal(id) {
+        const task = this.tasks.find(t => t.id === id);
+        if (!task) return;
+
+        this.editTaskId.value = task.id;
+        this.editTaskTitle.value = task.title;
+        this.editTaskCategory.value = task.category;
+        this.editTaskPriority.value = task.priority;
+        this.editTaskDueDate.value = task.dueDate || '';
+
+        this.editModal.classList.add('active');
+      }
+
+      closeModal() {
+        this.editModal.classList.remove('active');
+      }
+
+      saveTaskEdit() {
+        const id = this.editTaskId.value;
+        const task = this.tasks.find(t => t.id === id);
+        if (task) {
+          task.title = this.editTaskTitle.value.trim();
+          task.category = this.editTaskCategory.value;
+          task.priority = this.editTaskPriority.value;
+          task.dueDate = this.editTaskDueDate.value;
+
+          this.save();
+          this.closeModal();
+          this.showToast('작업 내용이 수정되었습니다.');
+        }
+      }
+
+      exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(this.tasks, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `taskflow_backup_${new Date().toISOString().slice(0,10)}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        this.showToast('백업 파일이 다운로드되었습니다.');
+      }
+
+      importData(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const importedTasks = JSON.parse(event.target.result);
+            if (Array.isArray(importedTasks)) {
+              this.tasks = importedTasks;
+              this.save();
+              this.showToast('데이터를 성공적으로 복원했습니다.');
+            }
+          } catch(err) {
+            alert('올바른 JSON 파일 형식이 아닙니다.');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      getFilteredAndSortedTasks() {
+        let result = [...this.tasks];
+
+        // 1. Filter
+        if (this.currentFilter === 'active') {
+          result = result.filter(t => !t.completed);
+        } else if (this.currentFilter === 'completed') {
+          result = result.filter(t => t.completed);
+        } else if (this.currentFilter === 'starred') {
+          result = result.filter(t => t.starred);
+        }
+
+        // 2. Search
+        if (this.searchQuery) {
+          result = result.filter(t => 
+            t.title.toLowerCase().includes(this.searchQuery) || 
+            t.category.toLowerCase().includes(this.searchQuery)
+          );
+        }
+
+        // 3. Sort
+        result.sort((a, b) => {
+          // Always keep starred on top
+          if (a.starred !== b.starred) return b.starred ? 1 : -1;
+
+          if (this.sortBy === 'createdAt-desc') {
+            return new Date(b.createdAt) - new Date(a.createdAt);
+          } else if (this.sortBy === 'createdAt-asc') {
+            return new Date(a.createdAt) - new Date(b.createdAt);
+          } else if (this.sortBy === 'dueDate-asc') {
+            if (!a.dueDate) return 1;
+            if (!b.dueDate) return -1;
+            return new Date(a.dueDate) - new Date(b.dueDate);
+          } else if (this.sortBy === 'priority-desc') {
+            const map = { high: 3, medium: 2, low: 1 };
+            return map[b.priority] - map[a.priority];
+          }
+          return 0;
+        });
+
+        return result;
+      }
+
+      updateStats() {
+        const total = this.tasks.length;
+        const completed = this.tasks.filter(t => t.completed).length;
+        const pending = total - completed;
+        const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        document.getElementById('stat-total').innerText = total;
+        document.getElementById('stat-completed').innerText = completed;
+        document.getElementById('stat-pending').innerText = pending;
+        document.getElementById('stat-percentage').innerText = `${percentage}%`;
+        document.getElementById('progress-fill').style.width = `${percentage}%`;
+
+        document.getElementById('batch-count-info').innerText = `${completed}개의 완료된 항목`;
+      }
+
+      showToast(msg, undoCallback = null) {
+        const toastContainer = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        
+        let content = `<span>${msg}</span>`;
+        if (undoCallback) {
+          content += `<button class="btn-text" id="toast-undo-btn" style="margin-left: 0.5rem; color: #818cf8;">실행 취소</button>`;
+        }
+        toast.innerHTML = content;
+
+        toastContainer.appendChild(toast);
+
+        if (undoCallback) {
+          toast.querySelector('#toast-undo-btn').addEventListener('click', () => {
+            undoCallback();
+            toast.remove();
+          });
+        }
+
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 3500);
+      }
+
+      render() {
+        this.updateStats();
+        const tasksToRender = this.getFilteredAndSortedTasks();
+        this.taskListContainer.innerHTML = '';
+
+        if (tasksToRender.length === 0) {
+          this.taskListContainer.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">
+                <i data-lucide="sparkles"></i>
+              </div>
+              <h3>등록된 작업이 없습니다</h3>
+              <p style="font-size: 0.88rem;">새로운 할 일을 추가하고 주도적인 하루를 만들어 보세요!</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        tasksToRender.forEach(task => {
+          const card = document.createElement('div');
+          card.className = `task-card ${task.completed ? 'completed' : ''}`;
+          
+          // Due date warning check
+          let isOverdue = false;
+          if (task.dueDate && task.dueDate < todayStr && !task.completed) {
+            isOverdue = true;
+          }
+
+          const priorityBadgeClass = `badge-priority-${task.priority}`;
+          const priorityText = task.priority === 'high' ? '높음' : task.priority === 'medium' ? '보통' : '낮음';
+
+          card.innerHTML = `
+            <button class="task-checkbox" onclick="app.toggleTask('${task.id}')">
+              ${task.completed ? '<i data-lucide="check" style="width:14px; height:14px;"></i>' : ''}
+            </button>
+
+            <div class="task-main-content">
+              <div class="task-header-line">
+                <span class="badge badge-category">${task.category}</span>
+                <span class="badge ${priorityBadgeClass}">우선순위: ${priorityText}</span>
+                <span class="task-title">${task.title}</span>
+              </div>
+              <div class="task-meta">
+                ${task.dueDate ? `
+                  <span class="task-meta-item ${isOverdue ? 'overdue' : ''}">
+                    <i data-lucide="calendar" style="width:12px; height:12px;"></i>
+                    ${isOverdue ? '마감 기한 지남 (' + task.dueDate + ')' : task.dueDate}
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="task-actions">
+              <button class="action-btn star ${task.starred ? 'active' : ''}" onclick="app.toggleStar('${task.id}')" title="중요 표시">
+                <i data-lucide="star" style="width:16px; height:16px; ${task.starred ? 'fill:#f59e0b;' : ''}"></i>
+              </button>
+              <button class="action-btn" onclick="app.openEditModal('${task.id}')" title="수정">
+                <i data-lucide="edit-3" style="width:16px; height:16px;"></i>
+              </button>
+              <button class="action-btn delete" onclick="app.deleteTask('${task.id}')" title="삭제">
+                <i data-lucide="trash-2" style="width:16px; height:16px;"></i>
+              </button>
+            </div>
+          `;
+
+          this.taskListContainer.appendChild(card);
+        });
+
+        lucide.createIcons();
+      }
+    }
+
+    // Initialize App
+    let app;
+    window.addEventListener('DOMContentLoaded', () => {
+      app = new TaskManager();
+    });
+  </script>
+</body>
+</html>
